@@ -7,6 +7,7 @@ from app.services.dispatch_auth import DispatchAuthError
 from app.services.document_rules import normalize_document
 from app.services.reference_data import country_en
 from app.services.route_utils import route_endpoints
+from app.services.tour_dates import normalize_tour_dates
 
 
 def _drop_empty_values(values: Dict[str, Any]) -> Dict[str, Any]:
@@ -90,8 +91,10 @@ def _build_base_input(snapshot: Dict[str, Any]) -> Dict[str, Any]:
 
     airlines = str(tour.get("airlines") or "").strip().upper() or settings.DISPATCH_DEFAULT_AIRLINE
 
-    q_date_from = (tour.get("date_start") or "").strip()
-    q_date_to = (tour.get("date_end") or "").strip()
+    # Последний рубеж: кривую дату партнёру не отправляем (TourDateError — без повторов).
+    q_date_from, q_date_to, q_days = normalize_tour_dates(
+        str(tour.get("date_start") or ""), str(tour.get("date_end") or "")
+    )
 
     return {
         "filialid": filialid,
@@ -114,7 +117,7 @@ def _build_base_input(snapshot: Dict[str, Any]) -> Dict[str, Any]:
         "q_airport": airport_end,
         "q_date_from": q_date_from,
         "q_date_to": q_date_to,
-        "q_days": str(int(tour.get("days") or 0)),
+        "q_days": str(q_days),
         "q_flight": "",
         "q_flight_from": "",
         "q_hotel": (selection.get("hotel") or "").strip(),

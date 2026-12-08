@@ -16,7 +16,7 @@ class RoutePayloadTests(unittest.TestCase):
         for person, expected in cases:
             with self.subTest(person=person):
                 prepared = build_partner_payload(
-                    {"tour": {"route": "ALA-JED", "days": 8}, "selection": {},
+                    {"tour": {"route": "ALA-JED", "days": 8, "date_start": "09.12.2026", "date_end": "16.12.2026"}, "selection": {},
                      "results": {"matched": [{**person, "document": "N00000001"}]}}
                 )
                 self.assertEqual(prepared["json_items"][0]["payload"]["c_nmeng_0"], expected)
@@ -35,7 +35,7 @@ class RoutePayloadTests(unittest.TestCase):
             with self.subTest(hotel=hotel):
                 prepared = build_partner_payload(
                     {
-                        "tour": {"route": "CIT-JED", "days": 8},
+                        "tour": {"route": "CIT-JED", "days": 8, "date_start": "09.12.2026", "date_end": "16.12.2026"},
                         "selection": {"hotel": hotel},
                         "results": {"matched": [{"document": "N00000001"}]},
                     }
@@ -83,7 +83,7 @@ class RoutePayloadTests(unittest.TestCase):
             with self.subTest(country=country):
                 prepared = build_partner_payload(
                     {
-                        "tour": {"route": "ALA-JED", "days": 1},
+                        "tour": {"route": "ALA-JED", "days": 1, "date_start": "09.12.2026", "date_end": "16.12.2026"},
                         "selection": {"country": country},
                         "results": {"matched": [{"document": "N08462365"}]},
                     }

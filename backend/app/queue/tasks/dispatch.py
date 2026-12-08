@@ -20,6 +20,7 @@ from db.models import DispatchJob, DispatchJobStatus, Pilgrim
 from app.services.partner_payload_builder import build_partner_payload
 from app.services.document_rules import normalize_document
 from app.services.dispatch_auth import DispatchAuthError, authenticate
+from app.services.tour_dates import TourDateError
 
 logger = logging.getLogger(__name__)
 
@@ -197,11 +198,16 @@ def _extract_business_error(response: httpx.Response) -> Optional[str]:
 
     text = response.text or ""
 
-    fatal = re.search(r"FatalError:\s*(.+?)</div>", text, re.IGNORECASE | re.DOTALL)
+    # Qamqor пишет и по-английски, и по-русски («Фатальная ошибка: Month '-1' out of range …»).
+    fatal = re.search(
+        r"(?:FatalError|Фатальная ошибка)\s*:\s*(.+?)(?:</div>|</p>|</td>|$)",
+        text,
+        re.IGNORECASE | re.DOTALL,
+    )
     if fatal:
         raw = fatal.group(1)
         normalized = re.sub(r"<[^>]+>", " ", raw)
-        normalized = " ".join(normalized.split())
+        normalized = " ".join(normalized.split())[:500]
         if normalized:
             return normalized
 
@@ -746,7 +752,9 @@ def process_dispatch_job(self, job_id: str) -> Dict[str, Any]:
             job.error_message = _public_dispatch_error_message(technical_error)
             logger.exception("Dispatch job failed: %s", technical_error)
 
-            non_retryable = isinstance(exc, DispatchAuthError) and not exc.retryable
+            non_retryable = (isinstance(exc, DispatchAuthError) and not exc.retryable) or isinstance(
+                exc, TourDateError
+            )
             if non_retryable or job.attempt_count >= job.max_attempts:
                 job.status = DispatchJobStatus.FAILED
                 job.next_attempt_at = None

@@ -16,6 +16,7 @@ from app.core.config import settings
 from app.core.database import get_db
 from app.services.document_rules import normalize_document
 from app.services.route_utils import route_endpoints
+from app.services.tour_dates import TourDateError, normalize_tour_dates
 from db.models import (
     DispatchJob, DispatchJobStatus,
     Tour, TourStatus, Pilgrim, TourOffer, User,
@@ -300,6 +301,15 @@ def enqueue_dispatch_job(
         max_attempts = request.max_attempts or settings.DISPATCH_MAX_ATTEMPTS
         if max_attempts < 1:
             raise HTTPException(status_code=400, detail="max_attempts must be >= 1")
+
+        # Даты — только ДД.ММ.ГГГГ, дни считаем сами: иначе Qamqor падает и заявки не создаются.
+        try:
+            date_start, date_end, days = normalize_tour_dates(request.tour.date_start, request.tour.date_end)
+        except TourDateError as date_error:
+            raise HTTPException(status_code=400, detail=str(date_error))
+        request.tour.date_start = date_start
+        request.tour.date_end = date_end
+        request.tour.days = days
 
         # Сохраняем в нормализованные таблицы (tours, pilgrims, tour_offers)
         tour = _save_normalized(db, request, user)
